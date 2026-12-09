@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Scan one A4 page from a flatbed scanner to JPEG.
+# Usage: scan-page OUTPUT.jpg [--gray] [--dpi N] [--flip] [--full]
+#   --gray   greyscale instead of colour
+#   --dpi N  resolution (default 300)
+#   --flip   rotate 180° (page was placed upside down)
+#   --full   scan the whole glass instead of cropping to A4
+# Scanner: set SCAN_DEVICE, otherwise the first device from `scanimage -L` is used.
+set -euo pipefail
+
+out="" mode=Color dpi=300 flip=0 area=(-x 210 -y 297)
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --gray) mode=Gray ;;
+    --dpi)  dpi="$2"; shift ;;
+    --flip) flip=1 ;;
+    --full) area=() ;;
+    -h|--help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) out="$1" ;;
+  esac
+  shift
+done
+[ -n "$out" ] || { echo "Usage: scan-page OUTPUT.jpg [--gray] [--dpi N] [--flip] [--full]" >&2; exit 1; }
+[ -e "$out" ] && { echo "Refusing to overwrite $out" >&2; exit 1; }
+
+dev="${SCAN_DEVICE:-$(scanimage -L 2>/dev/null | sed -n "s/^device \`\([^']*\)'.*/\1/p" | head -1)}"
+[ -n "$dev" ] || { echo "No scanner found (scanimage -L is empty)." >&2; exit 1; }
+
+# JPEG straight from scanimage; PNG output can crash in lineart mode, so we never use it.
+scanimage -d "$dev" --mode "$mode" --resolution "$dpi" "${area[@]}" --format=jpeg -o "$out"
+[ "$flip" = 1 ] && magick "$out" -rotate 180 -quality 92 "$out"
+echo "✓ $out"

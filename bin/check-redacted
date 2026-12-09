@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Check that a redacted PDF's text layer does not still contain something you blacked out.
+# Usage: check-redacted FILE.pdf TEXT [TEXT ...]
+# Spaces and dots are ignored, so "123456 78901" also matches "12345678901".
+set -euo pipefail
+[ $# -ge 2 ] || { sed -n '2,4p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+f="$1"; shift
+text="$(pdftotext "$f" - | tr -d ' .\n')"
+bad=0
+for s in "$@"; do
+  needle="$(tr -d ' .' <<<"$s")"
+  if grep -qF -- "$needle" <<<"$text"; then echo "✗ still in text layer: $s"; bad=1; fi
+done
+[ $bad = 0 ] && echo "✓ none of the given strings found in $f"
+exit $bad

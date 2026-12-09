@@ -1,0 +1,11 @@
+# Never commit scanned documents or page images.
+*.pdf
+*.PDF
+*.jpg
+*.jpeg
+*.png
+*.pnm
+*.tif
+*.tiff
+raw/
+scans/

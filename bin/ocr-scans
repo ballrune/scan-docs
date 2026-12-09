@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Make scanned PDFs searchable (Norwegian + English OCR), in place.
+# Usage: ocr-scans [file.pdf ...]   (no args = all PDFs in current dir)
+# Languages: set OCR_LANGS (default nor+eng).
+# Already-searchable PDFs are skipped.
+set -u
+shopt -s nullglob
+files=("$@")
+[ ${#files[@]} -eq 0 ] && files=(*.pdf *.PDF)
+[ ${#files[@]} -eq 0 ] && { echo "No PDFs found."; exit 1; }
+
+for f in "${files[@]}"; do
+  # Never touch PDFs that already contain text (digital documents, or already OCR'd)
+  if [ "$(pdftotext "$f" - 2>/dev/null | wc -w)" -gt 10 ]; then
+    echo "– $f (has text already, left untouched)"; continue
+  fi
+  tmp="$(mktemp --suffix=.pdf)"
+  ocrmypdf -l "${OCR_LANGS:-nor+eng}" --rotate-pages --deskew --skip-text -q "$f" "$tmp"
+  rc=$?
+  if [ $rc -eq 0 ]; then
+    cat "$tmp" > "$f" && rm -f "$tmp" && echo "✓ $f"
+  else
+    rm -f "$tmp"; echo "✗ $f (ocrmypdf exit $rc)"
+  fi
+done

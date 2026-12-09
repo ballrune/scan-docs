@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Combine page images into one PDF (300 dpi, so pages print at real size) and OCR it.
+# Usage: make-pdf OUTPUT.pdf page1.jpg [page2.jpg ...]
+set -euo pipefail
+[ $# -ge 2 ] || { sed -n '2,3p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+out="$1"; shift
+[ -e "$out" ] && { echo "Refusing to overwrite $out" >&2; exit 1; }
+magick "$@" -density 300 -units PixelsPerInch -compress jpeg -quality 90 "$out"
+"$(dirname "$(readlink -f "$0")")/ocr-scans" "$out"

@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Black out rectangles in a scanned image, writing a new file (the original is kept).
+# Usage: redact INPUT.jpg OUTPUT.jpg X1,Y1,X2,Y2 [X1,Y1,X2,Y2 ...]
+# Coordinates are pixels in INPUT (check with: magick INPUT.jpg -crop WxH+X+Y crop.jpg).
+# Always look at the result: a box that is a few pixels off can leave digits visible.
+set -euo pipefail
+[ $# -ge 3 ] || { sed -n '2,5p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+in="$1" out="$2"; shift 2
+[ "$in" != "$out" ] || { echo "OUTPUT must differ from INPUT, so the original is kept." >&2; exit 1; }
+args=()
+for r in "$@"; do
+  [[ "$r" =~ ^[0-9]+,[0-9]+,[0-9]+,[0-9]+$ ]] || { echo "Bad rectangle: $r" >&2; exit 1; }
+  IFS=, read -r x1 y1 x2 y2 <<<"$r"
+  args+=(-draw "rectangle $x1,$y1 $x2,$y2")
+done
+magick "$in" -fill black "${args[@]}" "$out"
+echo "✓ $out"
